@@ -1,0 +1,112 @@
+# Bộ ngưỡng phát hiện bất thường theo cửa sổ thời gian (mặc định Δt = 5 giây)
+# Các giá trị ban đầu được thiết lập làm mốc khởi tạo và cần hiệu chỉnh lại
+# dựa trên kết quả phân tích tệp nền sạch `data/raw_pcap/00_normal_baseline.pcapng`
+# để kiểm soát tỷ lệ cảnh báo giả (False Positive).
+
+# Tầng 1: Tiền kiểm tra chất lượng gói tin (packet_quality.py)
+packet_quality:
+  drop_truncated: true         # Loại bỏ gói bị cắt cụt (caplen < wirelen)
+  drop_malformed: true         # Loại bỏ gói sai định dạng không thể giải mã
+  min_packet_bytes: 14         # Độ dài khung Ethernet tối thiểu (byte)
+
+# Tầng 2: Tham số cửa sổ thời gian (indicators.py)
+window:
+  size_seconds: 5.0            # Kích thước cửa sổ trượt Δt (giây)
+  step_seconds: 5.0            # Bước trượt cửa sổ (đặt < size_seconds nếu dùng cửa sổ chồng lấp)
+
+# Tầng 3: Bộ ngưỡng cho 6 kịch bản bất thường (detectors.py)
+# Trạng thái phân loại:
+#   - Normal: Dưới ngưỡng review
+#   - Review: Vùng cận ngưỡng (review <= giá trị < anomalous), cần chuyên gia SOC kiểm tra lại
+#   - Anomalous: Vượt ngưỡng anomalous rõ rệt
+detectors:
+  port_scanning:
+    enabled: true
+    mitre_id: "T1046"
+    severity: "Medium"
+    unique_dst_ports_review: 10
+    unique_dst_ports_anomalous: 20
+    # Ràng buộc phân tách với SYN Flood DoS: Port Scan rải nhiều cổng, ít gói trên mỗi cổng
+    max_avg_packets_per_port: 5.0
+    min_syn_only_ratio: 0.5
+
+  ping_sweep:
+    enabled: true
+    mitre_id: "T1595.001"
+    severity: "Low"
+    unique_dst_ips_review: 5
+    unique_dst_ips_anomalous: 10
+    min_echo_requests: 5
+
+  arp_spoofing:
+    enabled: true
+    mitre_id: "T1557.002"
+    severity: "High"
+    max_macs_per_ip_anomalous: 2      # 1 IP gắn với >= 2 MAC khác nhau -> Anomalous
+    unsolicited_reply_review: 5       # Số gói ARP Reply (opcode 2) không có Request tương ứng
+    unsolicited_reply_anomalous: 15
+    check_static_arp_bindings: true   # Đối chiếu với static_arp_bindings trong lab_network.yaml
+
+  syn_flood_dos:
+    enabled: true
+    mitre_id: "T1499"
+    severity: "Critical"
+    # Ràng buộc phân tách với Port Scan: DoS tập trung tốc độ cao vào 1 cổng dịch vụ (<= max_unique_dst_ports)
+    max_unique_dst_ports: 2
+    syn_pps_review: 50.0              # Tốc độ gói TCP SYN (chỉ cờ SYN, không ACK) mỗi giây
+    syn_pps_anomalous: 100.0
+    min_syn_only_ratio: 0.8
+
+  dns_anomaly:
+    enabled: true
+    mitre_id: "T1071.004"
+    severity: "High"
+    # Nhánh 1: DNS Tunneling (tên miền dài, entropy cao, bản ghi TXT/NULL)
+    qname_length_review: 45
+    qname_length_anomalous: 60
+    subdomain_entropy_review: 3.5
+    subdomain_entropy_anomalous: 4.0
+    min_tunnel_queries: 3
+    suspicious_qtypes:
+      - "TXT"
+      - "NULL"
+      - "CNAME"
+    # Nhánh 2: NXDOMAIN Flood (rcode == 3)
+    nxdomain_count_review: 10
+    nxdomain_count_anomalous: 25
+    nxdomain_ratio_review: 0.4
+    nxdomain_ratio_anomalous: 0.6
+
+  http_anomaly:
+    enabled: true
+    mitre_id: "T1595.003"
+    severity: "Medium"
+    # Nhánh 1: Rà quét thư mục (tần suất request cao & tỷ lệ phản hồi 403/404 cao)
+    http_requests_review: 20
+    http_requests_anomalous: 40
+    error_4xx_count_review: 10
+    error_4xx_count_anomalous: 20
+    min_error_4xx_ratio: 0.5
+    target_status_codes:
+      - 403
+      - 404
+    # Nhánh 2: User-Agent công cụ tự động hoặc payload nghi vấn trên URI
+    suspicious_user_agents:
+      - "gobuster"
+      - "dirb"
+      - "dirbuster"
+      - "nikto"
+      - "sqlmap"
+      - "wfuzz"
+      - "ffuf"
+      - "hydra"
+      - "nmap"
+    suspicious_uri_patterns:
+      - "../"
+      - "%2e%2e"
+      - "union+select"
+      - "union%20select"
+      - "<script>"
+      - "cmd="
+      - "/etc/passwd"
+      - "' or '1'='1"

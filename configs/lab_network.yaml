@@ -1,0 +1,47 @@
+# Cấu hình mạng môi trường Lab cô lập (VMware Workstation Pro - Host-only)
+# Lưu ý: Cập nhật lại các địa chỉ MAC thực tế trên máy ảo bằng lệnh `ip link show`
+# trước khi chạy phân tích hoặc đánh giá kịch bản ARP Spoofing.
+
+network:
+  name: "lab-host-only"
+  mode: "Host-only"
+  subnet: "192.168.56.0/24"
+  netmask: "255.255.255.0"
+  gateway_ip: "192.168.56.1"
+
+hosts:
+  attacker:
+    hostname: "kali-attacker"
+    os: "Kali Linux"
+    ip: "192.168.56.101"
+    mac: "00:0c:29:00:00:01"   # Thay bằng MAC thực tế của Kali Linux
+    role: "attacker"
+
+  victim:
+    hostname: "ubuntu-victim"
+    os: "Ubuntu Server"
+    ip: "192.168.56.102"
+    mac: "00:0c:29:00:00:02"   # Thay bằng MAC thực tế của Ubuntu Server
+    role: "victim"
+    capture_interface: "ens33" # Giao diện mạng bắt gói bằng tcpdump (vd: ens33 hoặc eth0)
+    services:
+      http_port: 80            # Nginx
+      dns_port: 53             # dnsmasq
+      ssh_port: 22
+
+  gateway:
+    hostname: "vmware-hostonly-gw"
+    os: "VMware Virtual Adapter"
+    ip: "192.168.56.1"
+    mac: "00:50:56:00:00:01"   # Thay bằng MAC thực tế của card VMnet Host-only
+    role: "gateway"
+
+# Bảng ánh xạ IP -> MAC hợp lệ dùng để phát hiện giả mạo ARP (ARP Spoofing)
+static_arp_bindings:
+  "192.168.56.1": "00:50:56:00:00:01"
+  "192.168.56.101": "00:0c:29:00:00:01"
+  "192.168.56.102": "00:0c:29:00:00:02"
+
+# Danh sách DNS server nội bộ hợp lệ trong Lab
+trusted_dns_servers:
+  - "192.168.56.102"
