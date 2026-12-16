@@ -1,0 +1,11 @@
+# Danh sách thư viện phụ thuộc của dự án pcap-anomaly-detection (Python >= 3.10)
+
+# --- Phân tích gói tin & xử lý dữ liệu ---
+scapy>=2.5.0
+pandas>=2.0.0
+
+# --- Đọc cấu hình YAML (configs/lab_network.yaml, configs/thresholds.yaml) ---
+PyYAML>=6.0
+
+# --- Kiểm thử đơn vị (tests/) ---
+pytest>=7.0.0

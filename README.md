@@ -166,9 +166,8 @@ source .venv/bin/activate
 # Trên Windows (PowerShell):
 .\.venv\Scripts\Activate.ps1
 
-# 2. Cài đặt các thư viện phụ thuộc
-pip install scapy pandas pyyaml pytest
-# (Hoặc khi đã có tệp requirements.txt: pip install -r requirements.txt)
+# 2. Cài đặt các thư viện phụ thuộc từ requirements.txt
+pip install -r requirements.txt
 ```
 
 ### Chạy công cụ phân tích CLI (dự kiến)
