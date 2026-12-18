@@ -163,6 +163,7 @@ python -m venv .venv
 
 # Trên Linux / macOS:
 source .venv/bin/activate
+
 # Trên Windows (PowerShell):
 .\.venv\Scripts\Activate.ps1
 
